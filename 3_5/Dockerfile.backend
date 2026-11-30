@@ -1,0 +1,14 @@
+FROM node:20-alpine
+
+WORKDIR /usr/src/app
+
+COPY code/example-backend/package*.json ./
+RUN npm ci --omit=dev
+
+COPY code/example-backend .
+RUN adduser -D appuser && chown -R appuser:appuser /usr/src/app
+
+USER appuser
+
+EXPOSE 8080
+CMD ["node", "index.js"]
