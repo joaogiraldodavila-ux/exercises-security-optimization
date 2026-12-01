@@ -1,0 +1,30 @@
+FROM golang:alpine AS build
+
+WORKDIR /usr/src/app
+
+RUN apk add --no-cache ca-certificates \
+    && echo "appuser:x:1000:1000:appuser:/:/sbin/nologin" > /etc/passwd
+
+COPY code/example-backend/go.mod code/example-backend/go.sum ./
+RUN go mod download
+
+COPY code/example-backend .
+
+ENV CGO_ENABLED=0 \
+    GOOS=linux \
+    REQUEST_ORIGIN=http://localhost:5000
+
+RUN go build -ldflags="-s -w" -o /app/server .
+
+FROM scratch
+
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /etc/passwd /etc/passwd
+COPY --from=build /app/server /server
+
+ENV REQUEST_ORIGIN=http://localhost:5000
+
+USER 1000
+
+EXPOSE 8080
+CMD ["/server"]
