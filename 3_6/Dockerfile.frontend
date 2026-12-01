@@ -1,18 +1,25 @@
-FROM node:16-alpine
+FROM ubuntu:22.04
 
 WORKDIR /usr/src/app
 
 COPY code/example-frontend/package*.json ./
 COPY code/example-frontend .
 
-ENV REACT_APP_BACKEND_URL=http://localhost:8080
+ENV DEBIAN_FRONTEND=noninteractive \
+    REACT_APP_BACKEND_URL=http://localhost:8080
 
-RUN npm install \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
+    && curl -fsSL https://deb.nodesource.com/setup_16.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && npm install \
     && npm run build \
     && npm install -g serve \
-    && rm -rf src public \
+    && rm -rf src public /root/.npm \
     && npm cache clean --force \
-    && adduser -D appuser \
+    && apt-get purge -y --auto-remove curl gnupg \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -s /bin/sh appuser \
     && chown -R appuser:appuser /usr/src/app
 
 USER appuser
