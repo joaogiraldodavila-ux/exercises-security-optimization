@@ -2,13 +2,15 @@ FROM golang:alpine
 
 WORKDIR /usr/src/app
 
-COPY code/example-backend/go.mod code/example-backend/go.sum* ./
+COPY code/example-backend/go.mod code/example-backend/go.sum ./
 RUN go mod download
 
 COPY code/example-backend .
 RUN CGO_ENABLED=0 go build -o server . && adduser -D appuser && chown -R appuser:appuser /usr/src/app
 
 USER appuser
+
+ENV REQUEST_ORIGIN=http://localhost:5000
 
 EXPOSE 8080
 CMD ["./server"]
